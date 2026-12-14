@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Report Cards - {{ session.name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .email-preview p { margin-bottom: 0.75rem; }
+        .email-preview a { color: #2563eb; text-decoration: underline; }
+        .email-preview ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 0.75rem; }
+        .email-preview ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 0.75rem; }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen py-10 px-4">
+    <div class="w-full max-w-5xl mx-auto">
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="mb-6 space-y-2">
+            {% for category, message in messages %}
+            <div class="p-4 rounded-lg border {% if category == 'error' %}bg-red-50 border-red-400 text-red-700{% elif category == 'success' %}bg-green-50 border-green-400 text-green-700{% else %}bg-blue-50 border-blue-400 text-blue-700{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+            <div>
+                <a href="{{ url_for('session_detail', session_id=session.id) }}" class="text-blue-600 hover:underline text-sm">
+                    &larr; Back to {{ session.name }}
+                </a>
+                <h1 class="text-3xl font-bold text-gray-800 mt-1">Email Report Cards</h1>
+                <p class="text-sm text-gray-600">
+                    Sending from: <span class="font-semibold text-gray-800">{{ sender_email }}</span>
+                    (<a href="{{ url_for('auth.logout') }}" class="text-blue-600 hover:underline">Switch account</a>)
+                </p>
+            </div>
+            <div>
+                <form action="{{ url_for('upload_session_contacts', session_id=session.id) }}" method="post" enctype="multipart/form-data"
+                      class="flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-lg border shadow-sm">
+                    <input type="hidden" name="next" value="{{ url_for('session_email', session_id=session.id) }}">
+                    <input type="file" name="contacts_file" accept=".xlsx,.xls,.csv" required class="text-xs text-gray-700">
+                    <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-1.5 px-3 rounded text-xs">
+                        Upload / Refresh Contacts
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Template Editor & Live Preview -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Editor -->
+            <div class="bg-white shadow-md rounded-lg p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-3">Session Email Template (HTML)</h2>
+                <form method="post" action="{{ url_for('session_email', session_id=session.id) }}">
+                    <div class="mb-4">
+                        <label for="email_subject" class="block text-sm font-semibold text-gray-700 mb-1">Subject</label>
+                        <input type="text" id="email_subject" name="email_subject" value="{{ subject_template }}"
+                               class="w-full border rounded px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email_body_html" class="block text-sm font-semibold text-gray-700 mb-1">HTML Body</label>
+                        <textarea id="email_body_html" name="email_body_html" rows="10"
+                                  class="w-full border rounded px-3 py-2 text-sm font-mono text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500" required>{{ body_template }}</textarea>
+                    </div>
+
+                    <div class="mb-4 p-3 bg-gray-50 border rounded text-xs text-gray-600">
+                        <span class="font-semibold text-gray-700 block mb-1">Available Placeholders (click to insert into body):</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            {% for ph in ['{parent_first_name}', '{parent_name}', '{skater_names}', '{skater_first_names}', '{session_name}', '{club_name}', '{report_date}'] %}
+                            <button type="button" onclick="insertPlaceholder('{{ ph }}')"
+                                    class="px-2 py-0.5 bg-white border rounded hover:bg-purple-50 hover:border-purple-300 font-mono text-purple-700">
+                                {{ ph }}
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="submit"
+                                class="bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 px-4 rounded text-sm">
+                            Save Template
+                        </button>
+                        <button type="submit"
+                                formaction="{{ url_for('send_session_test_email', session_id=session.id) }}"
+                                onclick="showSimpleSpinner('Sending Test Email...', 'Sending a sample report card to {{ sender_email }}.')"
+                                class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded text-sm">
+                            Save &amp; Send Test to Me
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Live Preview -->
+            <div class="bg-white shadow-md rounded-lg p-6 flex flex-col">
+                <h2 class="text-xl font-semibold text-gray-800 mb-3">Saved Preview</h2>
+                <div class="border rounded-lg bg-gray-50 p-4 flex-1">
+                    <div class="text-xs text-gray-500 uppercase tracking-wide mb-1">Subject</div>
+                    <div class="font-semibold text-gray-800 pb-3 mb-3 border-b">{{ preview_subject }}</div>
+                    <div class="text-xs text-gray-500 uppercase tracking-wide mb-2">Message Body</div>
+                    <div class="email-preview text-sm text-gray-800 bg-white p-4 rounded border">
+                        {{ preview_html | safe }}
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-3">
+                    Save the template to refresh this preview. Siblings sharing the same parent email are automatically grouped into one email with all PDFs attached.
+                </p>
+            </div>
+        </div>
+
+        <!-- Missing Email Warning -->
+        {% if missing_email_skaters %}
+        <div class="bg-amber-50 border border-amber-300 text-amber-900 rounded-lg p-4 mb-6">
+            <h3 class="font-semibold text-sm mb-1">
+                {{ missing_email_skaters | length }} Skater{% if missing_email_skaters | length != 1 %}s{% endif %} Missing a Parent Email
+            </h3>
+            <p class="text-xs mb-2">Upload a Registered Skaters report above to match these skaters:</p>
+            <div class="flex flex-wrap gap-1.5">
+                {% for s in missing_email_skaters %}
+                <span class="text-xs bg-white border border-amber-200 px-2 py-0.5 rounded">{{ s.name }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Recipients & Batch Send -->
+        <div class="bg-white shadow-md rounded-lg p-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pb-4 border-b">
+                <div>
+                    <h2 class="text-xl font-semibold text-gray-800">
+                        Family Recipients ({{ families | length }})
+                    </h2>
+                    <p class="text-sm text-gray-600">
+                        Only skaters with <strong>Approved</strong> comments will be sent.
+                        <strong>{{ ready_families | length }}</strong> famil{% if ready_families | length == 1 %}y is{% else %}ies are{% endif %} ready to send now.
+                    </p>
+                </div>
+
+                <button type="button"
+                        id="batch-send-btn"
+                        onclick="startBatchSend()"
+                        {% if not ready_families %}disabled{% endif %}
+                        class="font-semibold py-2.5 px-5 rounded text-sm {% if ready_families %}bg-green-600 hover:bg-green-700 text-white{% else %}bg-gray-300 text-gray-500 cursor-not-allowed{% endif %}">
+                    Send to {{ ready_families | length }} Ready Famil{% if ready_families | length == 1 %}y{% else %}ies{% endif %}
+                </button>
+            </div>
+
+            {% if families %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b text-xs uppercase text-gray-500">
+                            <th class="py-2 pr-4">Parent / Email</th>
+                            <th class="py-2 pr-4">Skater(s) &amp; PDFs</th>
+                            <th class="py-2 pr-4">Status</th>
+                            <th class="py-2 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        {% for fam in families %}
+                        <tr>
+                            <td class="py-3 pr-4 align-top">
+                                <div class="font-medium text-gray-800">{{ fam.parent_name or 'Parent' }}</div>
+                                <div class="text-xs text-gray-500">{{ fam.email }}</div>
+                            </td>
+                            <td class="py-3 pr-4 align-top">
+                                <div class="space-y-1">
+                                    {% for s in fam.skaters %}
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-medium text-gray-800">{{ s.name }}</span>
+                                        {% if s.comment_status == 'Approved' %}
+                                        <span class="text-xs px-1.5 py-0.5 rounded bg-green-100 text-green-700">Approved</span>
+                                        {% else %}
+                                        <span class="text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">{{ s.comment_status or 'Not Approved' }}</span>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td class="py-3 pr-4 align-top">
+                                {% if fam.latest_sent and not fam.unsent_approved %}
+                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+                                    Sent {{ fam.latest_sent.strftime('%Y-%m-%d %H:%M') }} UTC
+                                </span>
+                                {% elif fam.unsent_approved %}
+                                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                                    Ready ({{ fam.unsent_approved | length }} PDF{% if fam.unsent_approved | length != 1 %}s{% endif %})
+                                </span>
+                                {% else %}
+                                <span class="text-xs text-gray-400">Waiting for approval</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-3 text-right align-top">
+                                {% if fam.approved_skaters %}
+                                <form method="post" action="{{ url_for('send_session_emails', session_id=session.id) }}"
+                                      onsubmit="if (!confirm('Send report card email to {{ fam.email }}?')) return false; showSimpleSpinner('Sending Email...', 'Emailing {{ fam.parent_name or fam.email }}...'); return true;">
+                                    <input type="hidden" name="target_email" value="{{ fam.email }}">
+                                    <button type="submit"
+                                            class="text-xs font-semibold px-3 py-1 rounded {% if fam.latest_sent %}bg-gray-200 hover:bg-gray-300 text-gray-700{% else %}bg-blue-600 hover:bg-blue-700 text-white{% endif %}">
+                                        {% if fam.latest_sent %}Re-send{% else %}Send Now{% endif %}
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-xs text-gray-400">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-sm text-gray-500">No parent contacts uploaded for this session yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Live Batch Email Progress Modal -->
+    <div id="email-progress-modal"
+         class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+            <div class="flex items-center gap-3 mb-4">
+                <svg id="progress-spinner" class="animate-spin h-7 w-7 text-green-600 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <div>
+                    <h3 id="progress-title" class="text-lg font-semibold text-gray-800">Sending Report Cards...</h3>
+                    <p id="progress-subtitle" class="text-xs text-gray-500">Please keep this tab open until finished.</p>
+                </div>
+            </div>
+
+            <!-- Progress Bar (shown for batch sends) -->
+            <div id="progress-bar-wrap" class="hidden mb-4">
+                <div class="flex justify-between text-xs text-gray-600 mb-1">
+                    <span id="progress-current-label" class="truncate pr-2">Preparing...</span>
+                    <span id="progress-count-label" class="font-semibold shrink-0">0 / 0</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-green-600 h-2.5 rounded-full transition-all duration-200" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Live Per-Family Log -->
+            <div id="progress-log" class="hidden max-h-48 overflow-y-auto border rounded bg-gray-50 p-2.5 text-xs space-y-1 mb-4"></div>
+
+            <!-- Done Button (shown when batch finishes) -->
+            <div id="progress-footer" class="hidden text-right">
+                <button type="button" onclick="window.location.reload()"
+                        class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded text-sm">
+                    Done &amp; Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ready Families Payload for Batch JS -->
+    <script id="ready-families-data" type="application/json">
+        [
+            {% for fam in ready_families %}
+            {
+                "email": {{ fam.email | tojson }},
+                "parent_name": {{ (fam.parent_name or '') | tojson }},
+                "skaters": {{ fam.unsent_approved | length }}
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ]
+    </script>
+
+    <script>
+        function insertPlaceholder(placeholder) {
+            const textarea = document.getElementById('email_body_html');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            textarea.value = text.substring(0, start) + placeholder + text.substring(end);
+            textarea.focus();
+            textarea.selectionStart = textarea.selectionEnd = start + placeholder.length;
+        }
+
+        function showSimpleSpinner(title, subtitle) {
+            const modal = document.getElementById('email-progress-modal');
+            document.getElementById('progress-title').textContent = title;
+            document.getElementById('progress-subtitle').textContent = subtitle;
+            document.getElementById('progress-spinner').classList.remove('hidden');
+            document.getElementById('progress-bar-wrap').classList.add('hidden');
+            document.getElementById('progress-log').classList.add('hidden');
+            document.getElementById('progress-footer').classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        async function startBatchSend() {
+            const families = JSON.parse(document.getElementById('ready-families-data').textContent);
+            if (!families.length) return;
+
+            const plural = families.length === 1 ? 'family' : 'families';
+            if (!confirm(`Send report card emails to ${families.length} ready ${plural} from {{ sender_email }}?`)) {
+                return;
+            }
+
+            const btn = document.getElementById('batch-send-btn');
+            btn.disabled = true;
+
+            const modal = document.getElementById('email-progress-modal');
+            const spinner = document.getElementById('progress-spinner');
+            const titleEl = document.getElementById('progress-title');
+            const subtitleEl = document.getElementById('progress-subtitle');
+            const barWrap = document.getElementById('progress-bar-wrap');
+            const barEl = document.getElementById('progress-bar');
+            const currentLabel = document.getElementById('progress-current-label');
+            const countLabel = document.getElementById('progress-count-label');
+            const logEl = document.getElementById('progress-log');
+            const footerEl = document.getElementById('progress-footer');
+
+            titleEl.textContent = 'Sending Report Cards...';
+            subtitleEl.textContent = 'Please keep this tab open until finished.';
+            spinner.classList.remove('hidden');
+            barWrap.classList.remove('hidden');
+            logEl.classList.remove('hidden');
+            logEl.innerHTML = '';
+            footerEl.classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const endpoint = {{ url_for('send_single_session_email', session_id=session.id) | tojson }};
+            let sentCount = 0;
+            let errorCount = 0;
+
+            for (let i = 0; i < families.length; i++) {
+                const fam = families[i];
+                const displayName = fam.parent_name ? `${fam.parent_name} (${fam.email})` : fam.email;
+                currentLabel.textContent = `Emailing ${displayName}...`;
+                countLabel.textContent = `${i + 1} / ${families.length}`;
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2';
+
+                try {
+                    const resp = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ target_email: fam.email, resend: false })
+                    });
+                    const data = await resp.json();
+
+                    if (resp.ok && data.ok) {
+                        sentCount++;
+                        row.innerHTML = `<span class="truncate text-gray-700"></span><span class="text-green-600 font-semibold shrink-0">&#10003; Sent</span>`;
+                        row.querySelector('span:first-child').textContent = displayName;
+                    } else {
+                        errorCount++;
+                        row.innerHTML = `<span class="truncate text-red-700"></span><span class="text-red-600 font-semibold shrink-0">&#10007; Failed</span>`;
+                        row.querySelector('span:first-child').textContent = `${displayName}: ${data.error || 'Error'}`;
+                    }
+                } catch (err) {
+                    errorCount++;
+                    row.innerHTML = `<span class="truncate text-red-700"></span><span class="text-red-600 font-semibold shrink-0">&#10007; Network Error</span>`;
+                    row.querySelector('span:first-child').textContent = displayName;
+                }
+
+                logEl.appendChild(row);
+                logEl.scrollTop = logEl.scrollHeight;
+                barEl.style.width = `${Math.round(((i + 1) / families.length) * 100)}%`;
+            }
+
+            spinner.classList.add('hidden');
+            currentLabel.textContent = 'Complete';
+            titleEl.textContent = errorCount === 0
+                ? `Sent ${sentCount} Email${sentCount === 1 ? '' : 's'}!`
+                : `Finished with ${errorCount} Error${errorCount === 1 ? '' : 's'}`;
+            subtitleEl.textContent = `${sentCount} succeeded, ${errorCount} failed.`;
+            footerEl.classList.remove('hidden');
+        }
+    </script>
+</body>
+
+</html>

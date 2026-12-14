@@ -1,34 +1,25 @@
-# Environment variables - CRITICAL
+# Environment & secrets
 .env
+.env.*
+!.env.example
 
-# Production code directory - CRITICAL
-reportcard_app_prod/
+# Virtual environments
+.venv/
+venv/
 
-# Data files - Do not commit raw data or uploads
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Database, backups, uploads, and generated PDFs
+reportcard_app/data/app.db*
 reportcard_app/data/uploads/
 reportcard_app/data/output/
+*.bak
+*.bak-*
+*.old
 
-# Python cache files
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-
-# Virtual environment
-venv/
-env/
-
-# IDE and editor configuration
+# OS / Editor files
+.DS_Store
 .vscode/
 .idea/
-*.sublime-project
-*.sublime-workspace
-
-# Operating System files
-.DS_Store
-Thumbs.db
-
-# Docker cache/build files
-.dockerignore
-Dockerfile
-docker-compose.yml

@@ -3,86 +3,98 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Review Comment for {{ skater.name }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Comment - {{ skater.name }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
+        body { font-family: 'Inter', sans-serif; }
     </style>
 </head>
 
-<body class="bg-gray-100 min-h-screen py-12">
-    <div class="w-full max-w-4xl mx-auto bg-white shadow-lg rounded-lg p-8">
-        <div class="mb-6 border-b pb-4">
-            <a href="{{ url_for('session_detail', session_id=skater.session_id) }}"
-                class="text-blue-500 hover:underline">&larr; Back to Session</a>
-            <h1 class="text-3xl font-bold text-gray-800 mt-2">Review Comment for {{ skater.name }}</h1>
-            <p class="text-gray-600">{{ skater.session.club_name }} | Group: {{ skater.group_name }}</p>
+<body class="bg-gray-100 min-h-screen py-10 px-4">
+    <div class="w-full max-w-4xl mx-auto bg-white shadow-lg rounded-lg p-6 md:p-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b pb-4">
+            <div>
+                <a href="{{ url_for('session_detail', session_id=skater.session_id) }}"
+                   class="text-blue-600 hover:underline text-sm">&larr; Back to Session</a>
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-800 mt-1">{{ skater.name }}</h1>
+                <p class="text-gray-600 text-sm">{{ skater.session.club_name }} | Group: {{ skater.group_name }}</p>
+            </div>
+            <div class="flex gap-2">
+                <a href="{{ url_for('download_skater_pdf', skater_id=skater.id) }}" target="_blank"
+                   class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded text-sm">
+                    Preview PDF
+                </a>
+                <a href="{{ url_for('download_skater_pdf', skater_id=skater.id, download=1) }}"
+                   class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded text-sm">
+                    Download PDF
+                </a>
+            </div>
         </div>
 
-        <form method="post">
-            <div class="mb-6">
-                <h2 class="text-xl font-semibold text-gray-700 mb-2">
-                    Coach's Comment
-                    {% if skater.coach_name %}
-                    <span class="text-base font-normal text-gray-500">(from {{ skater.coach_name }})</span>
-                    {% endif %}
-                </h2>
-                <div class="p-4 bg-gray-100 rounded-md border">
-                    <p class="text-gray-700 whitespace-pre-wrap">{{ skater.coach_comments or 'No comment submitted.' }}
-                    </p>
+        <!-- Submitted Coach Comments -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-2">
+                Coach Submissions ({{ assignments | length }} assigned)
+            </h2>
+            {% if assignments %}
+            <div class="space-y-3">
+                {% for a in assignments %}
+                <div class="p-4 bg-gray-50 rounded-md border">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-semibold text-sm text-gray-800">
+                            {{ a.coach_name or a.coach_link.coach_name or 'Unnamed Coach' }}
+                            <span class="font-normal text-gray-500">({{ a.coach_link.label }})</span>
+                        </span>
+                        <span class="text-xs font-medium px-2 py-0.5 rounded-full {% if a.status == 'Approved' %}bg-green-100 text-green-700{% elif a.status == 'Rejected' %}bg-red-100 text-red-700{% elif a.comment %}bg-amber-100 text-amber-700{% else %}bg-gray-200 text-gray-600{% endif %}">
+                            {{ a.status or 'Pending Coach' }}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-700 whitespace-pre-wrap">{{ a.comment or 'No comment submitted yet.' }}</p>
                 </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-gray-500 italic">No coaches assigned yet. You can still write and approve a coordinator comment directly below.</p>
+            {% endif %}
+        </div>
+
+        <!-- Final Approved Comment Form -->
+        <form method="post" class="mb-8">
+            <div class="mb-4">
+                <label for="coach_name" class="block text-sm font-medium text-gray-700">Coach Signature Line (on PDF)</label>
+                <input type="text" name="coach_name" id="coach_name"
+                       value="{{ default_coach_name }}"
+                       class="mt-1 block w-full md:w-1/2 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
             </div>
 
             <div class="mb-4">
-                <label for="revised_comment" class="block text-sm font-medium text-gray-600">Edit Comment</label>
-                <textarea name="revised_comment" id="revised_comment" rows="4"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">{{ skater.coach_comments or '' }}</textarea>
+                <label for="revised_comment" class="block text-sm font-medium text-gray-700">Final Comment (stamped onto PDF)</label>
+                <textarea name="revised_comment" id="revised_comment" rows="5"
+                          class="mt-1 block w-full rounded-md border border-gray-300 p-2.5 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ default_comment }}</textarea>
             </div>
 
-            {% if skater.generates_pcs_report %}
-            <div class="mt-6">
-                <h3 class="text-xl font-semibold text-gray-700">Recommendation</h3>
-                <p class="text-sm text-gray-500">System Suggestion: <span class="font-semibold">{{
-                        skater.suggested_recommendation }}</span>
-                    {% if skater.suggested_recommendation_reason %}
-                    <span class="italic">({{ skater.suggested_recommendation_reason }})</span>
-                    {% endif %}
-                </p>
-                <div class="mt-2">
-                    <label for="recommendation" class="block text-sm font-medium text-gray-600">Final
-                        Recommendation</label>
-                    <select name="recommendation" id="recommendation"
-                        class="mt-1 block w-full md:w-1/3 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
-                        <option value="Remain in PreCanSkate" {% if skater.recommendation=='Remain in PreCanSkate'
-                            %}selected{% endif %}>Remain in PreCanSkate</option>
-                        <option value="Move to CanSkate" {% if skater.recommendation=='Move to CanSkate' %}selected{%
-                            endif %}>Move to CanSkate</option>
-                    </select>
-                </div>
-            </div>
-            {% endif %}
-
-            <div class="flex justify-end space-x-4 mt-6">
+            <div class="flex justify-end gap-3 mt-4">
+                <button type="submit" name="action" value="Save"
+                        class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded text-sm">
+                    Save Draft
+                </button>
                 <button type="submit" name="action" value="Reject"
-                    class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">Reject</button>
+                        class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded text-sm">
+                    Reject
+                </button>
                 <button type="submit" name="action" value="Approve"
-                    class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">Approve</button>
+                        class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded text-sm">
+                    Approve
+                </button>
             </div>
         </form>
 
-        <div class="mt-8 border-t pt-6">
-            <h2 class="text-xl font-semibold text-gray-700 mb-4">Skater's Report Card Previews</h2>
-            {% if skater.generates_pcs_report %}
-            <a href="{{ url_for('pcs_report_card', skater_id=skater.id) }}" class="text-blue-500 hover:underline"
-                target="_blank">View PreCanSkate Report Card</a>
-            {% endif %}
-            {% if skater.generates_cs_report %}
-            <a href="{{ url_for('skater_report_card', skater_id=skater.id) }}"
-                class="text-blue-500 hover:underline ml-4" target="_blank">View CanSkate Report Card</a>
-            {% endif %}
+        <!-- Skater Progress Summary -->
+        <div class="border-t pt-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-3">Passed Skills & Achievements</h2>
+            {% include '_report_card_partial.html' %}
         </div>
     </div>
 </body>

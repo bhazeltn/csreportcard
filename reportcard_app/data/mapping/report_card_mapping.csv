@@ -1,27 +1,4 @@
 Report Card Name,Our Name
-CPC01,"PreCanSkate 1 - Fall down"
-CPC02,"PreCanSkate 1 - Stationary balance with eye focus"
-CPC03,"PreCanSkate 1 - Smile"
-CPC04,"PreCanSkate 1 - Stationary toe touch"
-CPC05,"PreCanSkate 1 - March on the spot"
-CPC06,"PreCanSkate 2 - Fall down - Get up (with assistance of pylon)"
-CPC07,"PreCanSkate 2 - FWD walking/skating (5+ steps)"
-CPC08,"PreCanSkate 2 - Walk around in circle"
-CPC09,"PreCanSkate 2 - Stationary ""V"" position"
-CPC10,"PreCanSkate 2 - Stationary 1-foot balance (R/L, 2+ counts)"
-CPC11,"PreCanSkate 2 - Side steps (5+ steps, both directions)"
-CPC12,"PreCanSkate 3 - Fall down - Get up (unassisted, 90% of attempts)"
-CPC13,"PreCanSkate 3 - FWD walking/skating with speed (1/2 width ice)"
-CPC14,"PreCanSkate 3 - BWD walking/skating (5+ steps)"
-CPC15,"PreCanSkate 3 - FWD 2-foot glide (2+ counts)"
-CPC16,"PreCanSkate 3 - Stationary 2-foot jump"
-CPC17,"PreCanSkate 3 - Stationary 2-foot 1/4 turns"
-CPC18,"PreCanSkate 4 - Make snow (R/L/both feet)"
-CPC19,"PreCanSkate 4 - FWD skating (1/2 perimeter)"
-CPC20,"PreCanSkate 4 - BWD walking/skating with speed (1/2 width ice)"
-CPC21,"PreCanSkate 4 - FWD 2-foot sit-glide (2+ counts)"
-CPC22,"PreCanSkate 4 - FWD glide turn"
-CPC23,"PreCanSkate 4 - FWD skating with turn to BWD"
 PC02,PreCanSkate - Balance on 2 feet
 PC01,PreCanSkate - Fall down & get up
 PC03,PreCanSkate - Move forward
@@ -63,15 +40,15 @@ PC06,PreCanSkate - 2-ft twist
 33_3,Agility 6 - Bwd 360 2-ft jump
 34_3,Agility 6 - Fwd 1-ft spin with spiraling edge
 35_3,Agility 6 - Fwd 2-ft reverse pivot turn
-01,Balance 1 - Fall down & get up
-02,Balance 1 - Fwd push/glide sequence
-03,Balance 1 - Fwd 2-ft glide
-04,Balance 1 - Fwd 2-ft sit glide
-05,Balance 2 - Fwd 2-ft sculling
-06,Balance 2 - Fwd 2-ft to 1-ft glide
-07,Balance 2 - Fwd push/glide sequence
-08,Balance 2 - Fwd 1-ft glide with speed
-09,"Balance 3 - Fwd stationary blade push (T, V or L)"
+1,Balance 1 - Fall down & get up
+2,Balance 1 - Fwd push/glide sequence
+3,Balance 1 - Fwd 2-ft glide
+4,Balance 1 - Fwd 2-ft sit glide
+5,Balance 2 - Fwd 2-ft sculling
+6,Balance 2 - Fwd 2-ft to 1-ft glide
+7,Balance 2 - Fwd push/glide sequence
+8,Balance 2 - Fwd 1-ft glide with speed
+9,"Balance 3 - Fwd stationary blade push (T, V or L)"
 10,Balance 3 - Fwd 2-ft slalom
 11,Balance 3 - Fwd circle thrusts
 12,Balance 3 - Walking crosscuts
@@ -91,13 +68,13 @@ PC06,PreCanSkate - 2-ft twist
 25,Balance 5 - Fwd 1-ft slalom
 26,Balance 5 - Running lateral crossovers
 28,Balance 6 - Fwd power crosscuts
-Text4360,Balance 6 - Fwd perimeter skating with crosscuts
+34,Balance 6 - Fwd perimeter skating with crosscuts
 29,Balance 6 - FO edges
 30,Balance 6 - Fwd 1-ft slalom
 31,Balance 6 - Fwd shoot the duck
-Text4362,Balance 6 - Fwd perimeter skating with side stops
+35,Balance 6 - Fwd perimeter skating with side stops
 32,Balance 6 - Fwd spiral on a curve
-Text4361,"Balance 6 - Fwd ""crossover"" acceleration"
+33,"Balance 6 - Fwd ""crossover"" acceleration"
 01_2,Control 1 - Snow slide steps
 02_2,Control 1 - Bwd 2-ft skating/walking
 03_2,Control 1 - Bwd 2-ft glide
@@ -156,7 +133,7 @@ BALStage4Ribbon,Balance 4
 BALStage5Ribbon,Balance 5
 BALStage6Ribbon,Balance 6
 Stage1Date,Stage 1
-Stage1Date,Stage 2
+Stage2Date,Stage 2
 Stage3Date,Stage 3
 Stage4Date,Stage 4
 Stage5Date,Stage 5

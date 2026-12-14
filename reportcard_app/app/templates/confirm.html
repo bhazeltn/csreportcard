@@ -13,7 +13,7 @@
     </style>
 </head>
 
-<body class="bg-gray-100 flex items-center justify-center h-screen">
+<body class="bg-gray-100 flex items-center justify-center min-h-screen py-12 px-4">
     <div class="w-full max-w-2xl bg-white shadow-md rounded-lg px-8 pt-6 pb-8 mb-4">
         <div class="mb-6 text-center">
             <h1 class="text-2xl font-bold text-gray-700">Please Confirm Session Details</h1>
@@ -44,6 +44,11 @@
 
                 <div class="font-semibold col-span-1">Skater List Match:</div>
                 <div class="col-span-2 font-bold text-green-600">{{ data.skater_match_percentage }}</div>
+
+                {% if data.contacts_matched is not none %}
+                <div class="font-semibold col-span-1">Parent Emails Matched:</div>
+                <div class="col-span-2 font-bold text-blue-600">{{ data.contacts_matched }} / {{ data.skater_count }}</div>
+                {% endif %}
             </div>
         </div>
 

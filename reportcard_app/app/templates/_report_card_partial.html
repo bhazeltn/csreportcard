@@ -1,40 +1,79 @@
-<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-    {% for category in ['Balance', 'Control', 'Agility'] %}
-    <div>
-        <h2 class="text-xl font-semibold text-gray-700 mb-4">{{ category }}</h2>
-        {% for stage in range(1, 7) %}
-        <div class="mb-4">
-            <h3 class="font-bold text-gray-600">Stage {{ stage }}</h3>
-            <ul class="list-inside ml-2">
-                {% for key, value in data.items() %}
-                {% if key.startswith(category + ' ' + stage|string) %}
-                <li class="{{ 'text-green-600' if value else 'text-gray-300' }}">
-                    <span class="inline-block w-4">{{ '✓' if value else '' }}</span>
-                    {{ key.split(' - ')[1] }}
-                </li>
-                {% endif %}
-                {% endfor %}
-            </ul>
-            {% set achievement_key = 'CanSkate ' + stage|string + ' - ' + category %}
-            {% if data[achievement_key] %}
-            <p class="text-sm font-semibold text-green-600 mt-1">✓ Ribbon Awarded: {{ data[achievement_key] }}</p>
+{% set pcs_skills = [] %}
+{% for key, val in data.items() %}
+    {% if key.startswith('PreCanSkate - ') and val %}
+        {% set _ = pcs_skills.append(key.replace('PreCanSkate - ', '')) %}
+    {% endif %}
+{% endfor %}
+
+{% if pcs_skills or data.get('PreCanSkate') %}
+<div class="mb-4 p-3 bg-white border rounded-md">
+    <div class="flex justify-between items-center mb-1">
+        <span class="font-semibold text-gray-800">Pre-CanSkate</span>
+        {% if data.get('PreCanSkate') %}
+        <span class="text-xs font-semibold px-2 py-0.5 rounded bg-green-100 text-green-700">
+            Ribbon: {{ data.get('PreCanSkate') }}
+        </span>
+        {% endif %}
+    </div>
+    <p class="text-xs text-gray-600">{{ pcs_skills | sort | join(', ') }}</p>
+</div>
+{% endif %}
+
+{% set ns = namespace(has_any_stage=false) %}
+{% for stage in range(1, 7) %}
+    {% set stage_badge = data.get('Stage ' ~ stage) %}
+    {% set stage_has_data = namespace(found=(stage_badge is not none)) %}
+    {% set cat_data = {} %}
+    {% for cat in ['Balance', 'Control', 'Agility'] %}
+        {% set ribbon_date = data.get(cat ~ ' ' ~ stage) %}
+        {% set passed = [] %}
+        {% for key, val in data.items() %}
+            {% if key.startswith(cat ~ ' ' ~ stage ~ ' - ') and val %}
+                {% set _ = passed.append(key.replace(cat ~ ' ' ~ stage ~ ' - ', '')) %}
+            {% endif %}
+        {% endfor %}
+        {% if ribbon_date or passed %}
+            {% set stage_has_data.found = true %}
+        {% endif %}
+        {% set _ = cat_data.update({cat: {'ribbon': ribbon_date, 'skills': passed}}) %}
+    {% endfor %}
+
+    {% if stage_has_data.found %}
+    {% set ns.has_any_stage = true %}
+    <div class="mb-3 p-3 bg-white border rounded-md">
+        <div class="flex justify-between items-center mb-2">
+            <span class="font-semibold text-gray-800">Stage {{ stage }}</span>
+            {% if stage_badge %}
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">
+                Badge: {{ stage_badge }}
+            </span>
             {% endif %}
         </div>
-        {% endfor %}
-    </div>
-    {% endfor %}
-</div>
-
-<div class="mt-8 border-t pt-6">
-    <h2 class="text-xl font-semibold text-gray-700 mb-4">Badges Awarded</h2>
-    <div class="flex flex-wrap gap-4">
-        {% for stage in range(1, 7) %}
-        {% set badge_key = 'Stage ' + stage|string %}
-        {% if data[badge_key] %}
-        <div class="bg-blue-100 text-blue-800 text-sm font-medium mr-2 px-2.5 py-0.5 rounded">
-            Stage {{ stage }} Badge: {{ data[badge_key] }}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+            {% for cat in ['Balance', 'Control', 'Agility'] %}
+            <div class="p-2 bg-gray-50 rounded border">
+                <div class="flex justify-between items-center font-semibold text-gray-700 mb-1">
+                    <span>{{ cat }}</span>
+                    {% if cat_data[cat]['ribbon'] %}
+                    <span class="text-green-700">★ {{ cat_data[cat]['ribbon'] }}</span>
+                    {% endif %}
+                </div>
+                {% if cat_data[cat]['skills'] %}
+                <ul class="list-disc list-inside text-gray-600 space-y-0.5">
+                    {% for sk in cat_data[cat]['skills']|sort %}
+                    <li>{{ sk }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <span class="text-gray-400 italic">No skills passed</span>
+                {% endif %}
+            </div>
+            {% endfor %}
         </div>
-        {% endif %}
-        {% endfor %}
     </div>
-</div>
+    {% endif %}
+{% endfor %}
+
+{% if not pcs_skills and not data.get('PreCanSkate') and not ns.has_any_stage %}
+<p class="text-sm text-gray-500 italic">No passed skills or achievements recorded yet.</p>
+{% endif %}

@@ -3,66 +3,72 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Coach Comments</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coach Comments - {{ coach_link.label }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-
-        .skater-link.active {
-            background-color: #e0e7ff;
-        }
-
-        /* indigo-100 */
+        body { font-family: 'Inter', sans-serif; }
+        .skater-link.active { background-color: #e0e7ff; font-weight: 600; }
     </style>
 </head>
 
 <body class="bg-gray-100">
-    <div id="page-top" class="w-full max-w-6xl mx-auto py-12">
+    <div id="page-top" class="w-full max-w-6xl mx-auto py-6 px-4">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="mb-4 space-y-2">
+            {% for category, message in messages %}
+            <div class="p-4 rounded-lg border {% if category == 'error' %}bg-red-50 border-red-400 text-red-700{% else %}bg-green-50 border-green-400 text-green-700{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
         <div class="bg-white shadow-md rounded-lg">
             <form method="post">
-                <div class="p-8">
+                <div class="p-6 md:p-8">
                     <div class="mb-6 border-b pb-4">
                         <h1 class="text-2xl font-bold text-gray-800">Coach Comments</h1>
-                        <p class="text-gray-600">Club: <span class="font-semibold">{{ club_name }}</span> | Session:
-                            <span class="font-semibold">{{ session_name }}</span> | Group: <span
-                                class="font-semibold">{{ group_name }}</span>
+                        <p class="text-gray-600 text-sm mt-1">
+                            Club: <span class="font-semibold">{{ club_name }}</span> |
+                            Session: <span class="font-semibold">{{ session_name }}</span> |
+                            Assignment: <span class="font-semibold">{{ coach_link.label }}</span>
                         </p>
                     </div>
 
                     <div class="mb-4">
                         <label for="coach_name" class="block text-sm font-medium text-gray-700">Your Name</label>
                         <input type="text" name="coach_name" id="coach_name"
-                            class="mt-1 block w-full md:w-1/3 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                            value="{{ skaters[0].coach_name or '' }}" required>
+                               class="mt-1 block w-full md:w-1/3 rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                               value="{{ coach_link.coach_name or skaters[0].coach_name or '' }}" required>
                     </div>
 
-                    <div class="mb-4 bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4" role="alert">
-                        <p class="font-bold">How to Save</p>
-                        <p>Your comments for all skaters are saved at once. Please review your comments for each skater
-                            and click the "Save All Changes" button at the bottom when you are finished.</p>
+                    <div class="mb-6 bg-blue-50 border-l-4 border-blue-500 text-blue-800 p-3 text-sm" role="alert">
+                        <span class="font-semibold">Tip:</span> Select each skater to view their passed skills and enter your comments. Click <strong>Save All Changes</strong> at the bottom when finished.
                     </div>
 
-                    <div class="flex space-x-8">
+                    <div class="flex flex-col md:flex-row gap-6">
                         <!-- Skater List Sidebar -->
-                        <div class="w-1/4">
-                            <h3 class="font-semibold text-lg text-gray-700 mb-2">Skaters</h3>
-                            <ul class="space-y-1">
+                        <div class="w-full md:w-1/4">
+                            <h3 class="font-semibold text-base text-gray-700 mb-2">Skaters ({{ skaters | length }})</h3>
+                            <ul class="space-y-1 max-h-96 md:max-h-none overflow-y-auto border md:border-0 rounded p-2 md:p-0">
                                 {% for skater in skaters %}
                                 <li>
-                                    <a href="#" class="skater-link block p-2 rounded hover:bg-gray-100"
-                                        data-skater-id="{{ skater.id }}">
+                                    <a href="#" class="skater-link block p-2 rounded hover:bg-gray-100 text-sm"
+                                       data-assignment-id="{{ skater.assignment_id }}">
                                         <div class="flex justify-between items-center">
                                             <span>{{ skater.name }}</span>
-                                            <span class="checkmark-placeholder" data-skater-id="{{ skater.id }}">
-                                                {% if skater.comment_status == 'Approved' %}
-                                                <span class="text-green-500 font-bold" title="Approved">✓</span>
-                                                {% elif skater.comment_status == 'Rejected' %}
+                                            <span class="checkmark-placeholder" data-assignment-id="{{ skater.assignment_id }}">
+                                                {% if skater.status == 'Approved' or skater.skater_status == 'Approved' %}
+                                                <span class="text-green-600 font-bold" title="Approved">✓</span>
+                                                {% elif skater.status == 'Rejected' %}
                                                 <span class="text-red-500 font-bold" title="Rejected">✗</span>
-                                                {% elif skater.coach_comments %}
-                                                <span class="text-yellow-500 font-bold" title="Pending Review">…</span>
+                                                {% elif skater.comment %}
+                                                <span class="text-amber-500 font-bold" title="Submitted">…</span>
                                                 {% endif %}
                                             </span>
                                         </div>
@@ -73,76 +79,103 @@
                         </div>
 
                         <!-- Main Content Area -->
-                        <div class="w-3/4 pb-16">
+                        <div class="w-full md:w-3/4 pb-12">
                             {% for skater in skaters %}
-                            <div id="skater-{{ skater.id }}-content" class="skater-content hidden">
-                                <h3 class="font-semibold text-xl text-gray-800 mb-4">{{ skater.name }}'s Report Card
-                                </h3>
-
-                                {% if skater.data.generates_pcs_report %}
-                                <div class="p-4 border rounded-lg bg-gray-50 mb-4">
-                                    <h4 class="text-lg font-bold text-gray-700 mb-2">PreCanSkate</h4>
-                                    {% with data=skater.data %}
-                                    {% include '_pcs_report_card_partial.html' %}
-                                    {% endwith %}
+                            <div id="skater-{{ skater.assignment_id }}-content" class="skater-content hidden">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                    <h3 class="font-semibold text-xl text-gray-800">
+                                        {{ skater.name }}
+                                        <span class="text-sm font-normal text-gray-500">({{ skater.group_name }})</span>
+                                    </h3>
+                                    {% if skater.multi_coach %}
+                                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-100 text-purple-700">
+                                        Shared Skater (Multiple Coaches)
+                                    </span>
+                                    {% endif %}
                                 </div>
-                                {% endif %}
 
-                                {% if skater.data.generates_cs_report %}
                                 <div class="p-4 border rounded-lg bg-gray-50 mb-4">
-                                    <h4 class="text-lg font-bold text-gray-700 mb-2">CanSkate</h4>
                                     {% with data=skater.data %}
                                     {% include '_report_card_partial.html' %}
                                     {% endwith %}
                                 </div>
-                                {% endif %}
 
                                 <div>
-                                    <div class="flex justify-between items-center">
-                                        <label for="comments_{{ skater.id }}"
-                                            class="block text-sm font-medium text-gray-600">Comments</label>
-                                        {% if skater.comment_status == 'Approved' %}
-                                        <span
-                                            class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-green-600 bg-green-200">
-                                            Approved
-                                        </span>
-                                        {% elif skater.comment_status == 'Rejected' %}
-                                        <span
-                                            class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-red-600 bg-red-200">
-                                            Rejected - Please Revise
-                                        </span>
+                                    <div class="flex justify-between items-center mb-1">
+                                        <label for="comments_{{ skater.assignment_id }}" class="block text-sm font-medium text-gray-700">
+                                            Your Comments
+                                        </label>
+                                        {% if skater.status == 'Approved' or skater.skater_status == 'Approved' %}
+                                        <span class="text-xs font-semibold py-0.5 px-2 rounded-full text-green-700 bg-green-100">Approved (Locked)</span>
+                                        {% elif skater.status == 'Rejected' %}
+                                        <span class="text-xs font-semibold py-0.5 px-2 rounded-full text-red-700 bg-red-100">Needs Revision</span>
                                         {% endif %}
                                     </div>
-                                    <textarea name="comments_{{ skater.id }}" id="comments_{{ skater.id }}"
-                                        data-skater-id="{{ skater.id }}" rows="4"
-                                        class="comment-box mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                                        {% if skater.comment_status=='Approved' %}readonly{% endif
-                                        %}>{{ skater.coach_comments or '' }}</textarea>
+                                    <textarea name="comments_{{ skater.assignment_id }}"
+                                              id="comments_{{ skater.assignment_id }}"
+                                              data-assignment-id="{{ skater.assignment_id }}"
+                                              rows="4"
+                                              class="comment-box block w-full rounded-md border border-gray-300 p-2.5 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                                              {% if skater.status == 'Approved' or skater.skater_status == 'Approved' %}readonly{% endif %}>{{ skater.comment }}</textarea>
                                     <div class="text-right mt-2">
-                                        <a href="#page-top" class="text-sm text-blue-500 hover:underline">Back to
-                                            Top</a>
+                                        <a href="#page-top" class="text-xs text-blue-600 hover:underline">Back to Top</a>
                                     </div>
                                 </div>
                             </div>
                             {% endfor %}
-                            <div id="prompt" class="text-center text-gray-500 pt-16">
-                                <p>&larr; Select a skater from the list to view their report card and add comments.</p>
+
+                            <div id="prompt" class="text-center text-gray-500 py-12">
+                                <p>Select a skater from the list to view their progress and add comments.</p>
                             </div>
                         </div>
                     </div>
                 </div>
-                <div
-                    class="sticky bottom-0 bg-white bg-opacity-90 backdrop-blur-sm p-4 border-t text-right rounded-b-lg">
+
+                <div class="sticky bottom-0 bg-white bg-opacity-95 backdrop-blur-sm p-4 border-t text-right rounded-b-lg">
                     <button type="submit"
-                        class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded focus:outline-none focus:shadow-outline">
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded">
                         Save All Changes
                     </button>
                 </div>
             </form>
         </div>
     </div>
+
     <script>
-        // ... (JavaScript remains the same)
+        const links = document.querySelectorAll('.skater-link');
+        const contents = document.querySelectorAll('.skater-content');
+        const promptEl = document.getElementById('prompt');
+
+        function selectSkater(assignmentId) {
+            links.forEach(l => l.classList.toggle('active', l.dataset.assignmentId === assignmentId));
+            contents.forEach(c => c.classList.toggle('hidden', c.id !== `skater-${assignmentId}-content`));
+            if (promptEl) promptEl.classList.add('hidden');
+        }
+
+        links.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                selectSkater(link.dataset.assignmentId);
+            });
+        });
+
+        // Auto-select the first skater on load
+        if (links.length > 0) {
+            selectSkater(links[0].dataset.assignmentId);
+        }
+
+        // Update sidebar status dot as coach types
+        document.querySelectorAll('.comment-box').forEach(box => {
+            box.addEventListener('input', () => {
+                const id = box.dataset.assignmentId;
+                const badge = document.querySelector(`.checkmark-placeholder[data-assignment-id="${id}"]`);
+                if (badge && !box.readOnly) {
+                    badge.innerHTML = box.value.trim()
+                        ? '<span class="text-blue-500 font-bold" title="Unsaved draft">●</span>'
+                        : '';
+                }
+            });
+        });
     </script>
 </body>
 
